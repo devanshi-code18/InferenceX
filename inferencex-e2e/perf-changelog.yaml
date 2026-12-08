@@ -14032,3 +14032,14 @@
   description:
     - "Update the H100 H3 BF16 video sweep from vLLM-Omni v0.32.0 to nightly 6793dedc for the H3 denoising, tiled VAE decode and worker MP4 encoding updates."
   pr-link: https://github.com/SemiAnalysisAI/InferenceX/pull/5406
+
+- config-keys:
+    - minimaxm31flash-fp4-b200-vllm-agentic-dspark
+  scenario-type: [agentic-coding]
+  description:
+    - "Update the vLLM image from the day-0 vllm/vllm-openai:minimax-m31-flash to the official vllm/vllm-openai:cu135-nightly-3d7020db2ea8e435eee38150c48bb758d9e34749 (vLLM main 3d7020db2e), run as shipped."
+    - "Concurrency 1, 4 and 8 use the MiniMax-M3.1 latency-specialized decode (--additional-config '{\"decode_backend\":\"latency_specialized\"}', vllm-project/vllm#66324) with --async-scheduling, FP8 KV and indexer K caches (the backend refuses NVFP4), the FLASHINFER_TS drafter and --max-num-seqs 8, so each decode step stays within its 8 requests x 8 rows."
+    - "Concurrency 40 to 56 drop --gpu-memory-utilization 0.9, which caps the KV pool under this image's extensible KV cache. Concurrency 32 to 56 add --prefill-schedule-interval 24, --max-num-batched-tokens 32768 and --long-prefill-token-threshold 8192; concurrency 32 moves into agg-variants.yaml with the other offload points, which adds VLLM_CHAT_TEMPLATE_RENDER_TIMEOUT=600. The SimpleCPUOffload tier stays at 966 GB (KV_OFFLOAD_DRAM_SIZE '966GB')."
+    - "Draft runs as shipped: the embedded dspark/ head keeps its 21 MXFP8 linears, BF16 fc, embed_tokens, markov_w2 and lm_head, and FP32 confidence head, with an FP8 draft KV cache at every point."
+    - "Concurrency 16 and 24 keep their flags. Throughput points keep synthetic acceptance 4.04 from minimax-m3.1-flash__dspark__native__probabilistic-block.yaml."
+  pr-link: https://github.com/SemiAnalysisAI/InferenceX/pull/XXX
